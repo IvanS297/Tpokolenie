@@ -1,52 +1,70 @@
 #include <bits/stdc++.h>
 using namespace std;
-
 using ll = long long;
 
-inline void erase_st(stack<ll>& st) {
-    while (!st.empty()) st.pop();
-}
-
-void get_closest_bs(vector<ll>& a, vector<ll>& L, vector<ll>& R) {
-    size_t n = a.size();
-    
-    stack<ll> st;
-    for (ll i = 0; i < n; ++i) {
-        while (!st.empty() && a[st.top()] >= a[i]) {
-            st.pop();
-        }
-        if (!st.empty()) L[i] = st.top();
-        st.push(i);
-    }
-
-    erase_st(st);
-
-    for (ll i = n - 1; i >= 0; --i) {
-        while (!st.empty() && a[st.top()] >= a[i]) {
-            st.pop();
-        }
-        if (!st.empty()) R[i] = st.top();
-        st.push(i);
-    }
-}
-
-signed main() {
+int main() {
     ios_base::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    ll n;
+    int n;
     cin >> n;
-    vector<ll> m(n), h(n);
-    for (ll i = 0; i < n; ++i) cin >> m[i];
 
-    vector<ll> dp_pref(n);
+    vector<ll> m(n);
+    for (int i = 0; i < n; ++i) cin >> m[i];
 
-    vector<ll> l, r;
-    get_closest_bs(m, l, r);
+    vector<ll> pref(n);
+    vector<pair<ll, ll>> st; // {высота, количество}
+    ll current_sum = 0;
 
-    for (ll k = 0; k < n; ++k) {
-        // считаем что m[k] самый высокий
-
+    for (int i = 0; i < n; ++i) {
+        ll cnt = 1;
+        while (!st.empty() && st.back().first > m[i]) {
+            current_sum -= st.back().first * st.back().second;
+            cnt += st.back().second;
+            st.pop_back();
+        }
+        st.push_back({m[i], cnt});
+        current_sum += m[i] * cnt;
+        pref[i] = current_sum;
     }
-    
+
+    vector<ll> suff(n);
+    st.clear();
+    current_sum = 0;
+
+    for (int i = n - 1; i >= 0; --i) {
+        ll cnt = 1;
+        while (!st.empty() && st.back().first > m[i]) {
+            current_sum -= st.back().first * st.back().second;
+            cnt += st.back().second;
+            st.pop_back();
+        }
+        st.push_back({m[i], cnt});
+        current_sum += m[i] * cnt;
+        suff[i] = current_sum;
+    }
+
+    ll max_total = -1;
+    int best_p = 0;
+    for (int i = 0; i < n; ++i) {
+        ll total = pref[i] + suff[i] - m[i];
+        if (total > max_total) {
+            max_total = total;
+            best_p = i;
+        }
+    }
+
+    vector<ll> ans(n);
+    ans[best_p] = m[best_p];
+    for (int i = best_p - 1; i >= 0; --i) {
+        ans[i] = min(m[i], ans[i + 1]);
+    }
+    for (int i = best_p + 1; i < n; ++i) {
+        ans[i] = min(m[i], ans[i - 1]);
+    }
+
+    for (int i = 0; i < n; ++i) {
+        cout << ans[i] << (i + 1 == n ? '' : ' ');
+    }
+    cout << '\n';
 }
